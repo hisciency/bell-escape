@@ -52,13 +52,18 @@ function grid(){
 for(let j=0;j<16;j++){
 let marks=s.cells.map((v,k)=>v==j?'<span style="color:'+colors[k]+'">'+symbols[k]+'</span>':'').join('')
 btn(338+j%4*87,291+Math.floor(j/4)*87,79,79,marks?'<mark>'+marks+'</mark>':'','pick('+j+')','tap',board[j])}
-out('trail',348,912,545,86,Array.from(symbols,(a,j)=>a+' '+(board[s.cells[j]]||'＿')).join('　'))
-btn(900,912,223,86,'한 칸 취소','s.cells.pop();save();show(4)','')
+btn(348,912,545,86,((s.draft[4]??s.cells.map(j=>board[j]).join(''))||'숫자 4자리 입력')+' ▾','remotePad()','go','정답 숫자 입력')
+btn(900,912,223,86,'한 칸 취소','s.cells.pop();delete s.draft[4];save();show(4)','')
 btn(107,510,217,129,'도착한 칸을<br>눌러 기록해','dialog(\'도착 칸 기록\',\'방향키 세 번을 누른 뒤 도착한 칸만 눌러. 다음 줄은 그 칸에서 이어서 풀어.\')','')
 }
-function pick(j){if(j==5||s.cells.length==4)return dialog('도착 칸 기록',j==5?'별은 처음 출발하는 곳이야. 숫자를 골라 줘.':'네 칸을 모두 기록했어. 수정하려면 한 칸 취소를 눌러.');s.cells.push(j);save();show(4)}
+function pick(j){if(j==5||s.cells.length==4)return dialog('도착 칸 기록',j==5?'별은 처음 출발하는 곳이야. 숫자를 골라 줘.':'네 칸을 모두 기록했어. 수정하려면 한 칸 취소를 눌러.');s.cells.push(j);delete s.draft[4];save();show(4)}
+function remotePad(){
+let v=s.draft[4]??s.cells.map(j=>board[j]).join('');
+pop.innerHTML='<h2>리모컨 암호 입력</h2><div id="remoteValue" style="font-size:32px;letter-spacing:10px;margin:12px">'+v.padEnd(4,'＿')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+['1','2','3','4','5','6','7','8','9','전체 지우기','0','⌫'].map(k=>'<button type="button" style="min-height:48px;margin:0" onclick="remoteKey(\''+k+'\')">'+k+'</button>').join('')+'</div><button class="go" onclick="pop.close();show(4)">입력 완료</button>';
+if(!pop.open)pop.showModal();}
+function remoteKey(k){let v=s.draft[4]??s.cells.map(j=>board[j]).join('');v=k==='전체 지우기'?'':k==='⌫'?v.slice(0,-1):v.length<4?v+k:v;s.draft[4]=v;save();$('remoteValue').textContent=v.padEnd(4,'＿');}
 function hint(){let n=s.h[page]||1;s.h[page]=n;save();show(page);dialog('힌트 '+n,hints[page].slice(0,n).join('\n\n'),n<2?[['다음 힌트','s.h[page]=2;hint()']]:[])}
-function check(){let i=page,v=i==4?s.cells.map(j=>board[j]).join(''):$('ans').value.replace(/\s/g,'');if(v!==answers[i]){tone(144);return dialog('다시 생각해 봐',i==4?'도착한 숫자를 순서대로 네 개 기록해. 잘못 누른 칸은 취소할 수 있어.':'암호가 맞지 않아. 단서를 다시 살펴봐.')}
+function check(){let i=page,v=i==4?(s.draft[4]??s.cells.map(j=>board[j]).join('')):$('ans').value.replace(/\s/g,'');if(v!==answers[i]){tone(144);return dialog('다시 생각해 봐',i==4?'도착한 숫자를 순서대로 네 개 기록해. 잘못 누른 칸은 취소할 수 있어.':'암호가 맞지 않아. 단서를 다시 살펴봐.')}
 s.done.push(i);if(i==7)s.end=Date.now();save();(i==7?[659,523,587,392,392,587,659,523]:[523,784]).forEach((f,k)=>tone(f,k*.32));if(i==7){show(8);setTimeout(()=>{if(page===8&&s.end)openLetter(true)},2200);return;}show(i);success()}
 function openLetter(play=false){const letter=document.getElementById('letter');if(letter.open)return;letter.showModal();const c=document.getElementById('celebration');c.replaceChildren();for(let j=0;j<65;j++){const e=document.createElement('i');e.textContent=j%5===0?'★':'▪';e.style.cssText=`left:${Math.random()*100}%;color:${['#d7a13c','#ed866d','#77b9ad','#ad9bd3'][j%4]};font-size:${10+Math.random()*16}px;animation-delay:${Math.random()*1.4}s;--drift:${Math.random()*160-80}px`;c.append(e)}setTimeout(()=>c.replaceChildren(),5500);if(play)[523,659,784,880,784,659,698,784,1047].forEach((f,k)=>tone(f,k*.38))}
 function success(){dialog(page==1?'녹음함이 열렸다!':'테이프 복구 성공',why[page]+'\n\n'+(tags[page]||'테이프 네 개를 조사해 봐.'),[[count()==4?'수사 수첩':'방송실로',count()==4?'book()':'show(0)']])}
